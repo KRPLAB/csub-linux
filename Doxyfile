@@ -1,0 +1,24 @@
+# Configuracao Doxygen para o projeto csub-linux
+
+PROJECT_NAME           = "csub-linux"
+PROJECT_NUMBER         = "0.6.0"
+PROJECT_BRIEF          = "Cliente Linux nativo em C11 para busca e download de legendas por hash 64-bit"
+OUTPUT_DIRECTORY       = docs/api
+OUTPUT_LANGUAGE        = Portuguese
+
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+
+INPUT                  = include src tools tests
+FILE_PATTERNS          = *.h *.c
+RECURSIVE              = NO
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HTML_OUTPUT            = html
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+GENERATE_TREEVIEW      = YES
