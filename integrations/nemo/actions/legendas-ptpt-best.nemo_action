@@ -1,0 +1,10 @@
+[Nemo Action]
+Active=true
+Name=Legendas PT-PT — Melhor legenda
+Comment=Baixar a melhor legenda em português (Portugal) para o(s) vídeo(s) selecionado(s)
+Exec=<legendas-nemo/legendas-nemo.py --mode best --lang pt-pt %F>
+Icon-Name=document-save
+Selection=notnone
+Extensions=3g2;3gp;3gp2;3gpp;asf;asx;avchd;avi;bik;dat;divx;dv;dvr-ms;evo;flc;fli;flv;h264;m1v;m2p;m2ts;m2v;m4v;mkv;mov;mp4;mpe;mpeg;mpg;mpv;mpv2;mxf;nsv;nut;ogg;ogm;qt;ram;rm;rmvb;ts;vob;vro;wm;wmv;wmx;x264;xvid;webm;
+UriScheme=file
+Dependencies=python3;zenity;

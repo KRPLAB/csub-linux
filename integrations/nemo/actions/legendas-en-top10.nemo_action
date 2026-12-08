@@ -1,0 +1,10 @@
+[Nemo Action]
+Active=true
+Name=Legendas EN — Top 10
+Comment=Escolher entre as Top 10 legendas em inglês para %f
+Exec=<legendas-nemo/legendas-nemo.py --mode top10 --lang en %F>
+Icon-Name=view-list-symbolic
+Selection=s
+Extensions=3g2;3gp;3gp2;3gpp;asf;asx;avchd;avi;bik;dat;divx;dv;dvr-ms;evo;flc;fli;flv;h264;m1v;m2p;m2ts;m2v;m4v;mkv;mov;mp4;mpe;mpeg;mpg;mpv;mpv2;mxf;nsv;nut;ogg;ogm;qt;ram;rm;rmvb;ts;vob;vro;wm;wmv;wmx;x264;xvid;webm;
+UriScheme=file
+Dependencies=python3;zenity;
