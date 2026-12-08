@@ -1,0 +1,37 @@
+# Build artifacts
+build/
+cmake-build-*/
+docs/api/
+*.o
+*.a
+*.out
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Evitar commit acidental de binarios proprietarios, certificados, videos ou legendas de teste
+*.exe
+*.dll
+*.cer
+*.crt
+*.pdb
+*.dat
+*.mkv
+*.mp4
+*.avi
+*.mov
+*.wmv
+*.srt
+*.sub
+*.ass
+*.vtt
+*.zip
