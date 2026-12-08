@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -35,10 +36,11 @@ def find_default_binary() -> Path:
 
 DEFAULT_BINARY = find_default_binary()
 
-SUBMENU_SPEC: List[Tuple[str, str, List[Tuple[str, str]]]] = [
+SUBMENU_SPEC: List[Tuple[str, str, str, List[Tuple[str, str]]]] = [
     (
         "Baixar legendas em português (Brasil)",
         "pt-br.svg",
+        "csub-flag-pt-br",
         [
             ("legendas-ptbr-best.nemo_action", "Melhor legenda"),
             ("legendas-ptbr-top10.nemo_action", "Top 10"),
@@ -47,6 +49,7 @@ SUBMENU_SPEC: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     (
         "Baixar legendas em português (Portugal)",
         "pt-pt.svg",
+        "csub-flag-pt-pt",
         [
             ("legendas-ptpt-best.nemo_action", "Melhor legenda"),
             ("legendas-ptpt-top10.nemo_action", "Top 10"),
@@ -55,6 +58,7 @@ SUBMENU_SPEC: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     (
         "Baixar legendas em inglês",
         "eng.svg",
+        "csub-flag-en",
         [
             ("legendas-en-best.nemo_action", "Melhor legenda"),
             ("legendas-en-top10.nemo_action", "Top 10"),
@@ -62,30 +66,43 @@ SUBMENU_SPEC: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
 ]
 
-MANAGED_SUBMENU_UUIDS = {label for label, _, _ in SUBMENU_SPEC}
+MANAGED_SUBMENU_UUIDS = {label for label, _, _, _ in SUBMENU_SPEC}
 MANAGED_ACTION_FILES = [
-    action_uuid for _, _, children in SUBMENU_SPEC for action_uuid, _ in children
+    action_uuid for _, _, _, children in SUBMENU_SPEC for action_uuid, _ in children
 ]
 MANAGED_ACTION_SET = set(MANAGED_ACTION_FILES)
 
 
-def resolve_submenu_icon(icon_filename: str, icons_dir: Optional[Path]) -> str:
-    if icons_dir is not None:
-        candidate = (icons_dir / icon_filename).resolve()
-        if candidate.is_file():
-            return str(candidate)
+def refresh_hicolor_icon_cache(hicolor_dir: Path) -> None:
+    if not (hicolor_dir / "index.theme").exists():
+        return
+    updater = shutil.which("gtk-update-icon-cache")
+    if updater is None:
+        return
+    subprocess.run(
+        [updater, "-f", "-t", "-q", str(hicolor_dir)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
+def resolve_submenu_icon(icon_name: str, installed_icons: set[str]) -> str:
+    if icon_name in installed_icons:
+        return icon_name
     return FALLBACK_SUBMENU_ICON
 
 
-def build_managed_submenus(icons_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
+def build_managed_submenus(installed_icons: Optional[set[str]] = None) -> List[Dict[str, Any]]:
+    available = installed_icons or set()
     submenus: List[Dict[str, Any]] = []
-    for submenu_label, icon_filename, children in SUBMENU_SPEC:
+    for submenu_label, _, icon_name, children in SUBMENU_SPEC:
         submenus.append(
             {
                 "uuid": submenu_label,
                 "type": "submenu",
                 "user-label": submenu_label,
-                "user-icon": resolve_submenu_icon(icon_filename, icons_dir),
+                "user-icon": resolve_submenu_icon(icon_name, available),
                 "accelerator": None,
                 "children": [
                     {
@@ -172,20 +189,24 @@ def install(data_dir: Path, config_dir: Path, binary_path: Path, update_tree: bo
 
     actions_dir = data_dir / "nemo" / "actions"
     helper_dir = actions_dir / "legendas-nemo"
-    icons_dir = helper_dir / "icons"
+    hicolor_dir = data_dir / "icons" / "hicolor"
+    icons_dir = hicolor_dir / "scalable" / "apps"
     actions_dir.mkdir(parents=True, exist_ok=True)
     helper_dir.mkdir(parents=True, exist_ok=True)
 
     copy_executable(binary_path, helper_dir / "legendas-search")
     copy_executable(HELPER_SRC, helper_dir / "legendas-nemo.py")
 
-    copied_icons = 0
-    for _, icon_filename, _ in SUBMENU_SPEC:
-        src_icon = ASSETS_SRC_DIR / icon_filename
+    installed_icons: set[str] = set()
+    for _, src_filename, icon_name, _ in SUBMENU_SPEC:
+        src_icon = ASSETS_SRC_DIR / src_filename
         if src_icon.is_file():
             icons_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_icon, icons_dir / icon_filename)
-            copied_icons += 1
+            shutil.copy2(src_icon, icons_dir / f"{icon_name}.svg")
+            installed_icons.add(icon_name)
+
+    if installed_icons:
+        refresh_hicolor_icon_cache(hicolor_dir)
 
     for filename in MANAGED_ACTION_FILES:
         src = ACTIONS_SRC_DIR / filename
@@ -197,13 +218,13 @@ def install(data_dir: Path, config_dir: Path, binary_path: Path, update_tree: bo
     print(f"Instalado em: {actions_dir}")
     print(f"  - Binario e helper em: {helper_dir}")
     print(f"  - {len(MANAGED_ACTION_FILES)} arquivos .nemo_action copiados")
-    if copied_icons:
-        print(f"  - {copied_icons} icones de bandeira instalados em: {icons_dir}")
+    if installed_icons:
+        print(f"  - {len(installed_icons)} icones de bandeira instalados no tema hicolor: {icons_dir}")
 
     if update_tree:
         tree_path = config_dir / "nemo" / "actions-tree.json"
         data = load_actions_tree(tree_path)
-        data["toplevel"] = strip_managed_nodes(data["toplevel"]) + build_managed_submenus(icons_dir)
+        data["toplevel"] = strip_managed_nodes(data["toplevel"]) + build_managed_submenus(installed_icons)
         atomic_write_json(tree_path, data)
         print(f"  - Submenus configurados em: {tree_path}")
 
@@ -226,7 +247,21 @@ def uninstall(data_dir: Path, config_dir: Path, update_tree: bool) -> int:
     if helper_dir.exists():
         shutil.rmtree(helper_dir)
 
-    print(f"Removidos {removed_actions} arquivos .nemo_action e pasta auxiliar (se existente).")
+    hicolor_dir = data_dir / "icons" / "hicolor"
+    icons_dir = hicolor_dir / "scalable" / "apps"
+    removed_icons = 0
+    for _, _, icon_name, _ in SUBMENU_SPEC:
+        icon_file = icons_dir / f"{icon_name}.svg"
+        if icon_file.exists():
+            icon_file.unlink()
+            removed_icons += 1
+    if removed_icons:
+        refresh_hicolor_icon_cache(hicolor_dir)
+
+    print(
+        f"Removidos {removed_actions} arquivos .nemo_action, "
+        f"{removed_icons} icones e pasta auxiliar (se existente)."
+    )
 
     if update_tree:
         tree_path = config_dir / "nemo" / "actions-tree.json"
