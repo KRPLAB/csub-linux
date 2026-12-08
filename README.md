@@ -161,6 +161,10 @@ O projeto inclui `tools/pe_inspect.c`, um leitor em C11 somente leitura de cabe�
 ./build/pe_inspect /caminho/arquivo.exe
 ```
 
+## Créditos
+
+- **Ícones de bandeiras (`assets/pt-br.svg`, `assets/pt-pt.svg`, `assets/eng.svg`)**: fornecidos pelo projeto [flag-icons](https://flagicons.lipis.dev/) (Panayiotis Lipiridis — licença MIT).
+
 ## Licença
 
 Distribuído sob a licença **GNU General Public License v3.0 (GPL-3.0)**. Consulte o arquivo [LICENSE](LICENSE) para detalhes.
